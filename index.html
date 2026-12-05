@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#050a1f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="icon" href="icon-512.png">
+<title>Pigginit Drift</title>
+<style>
+  :root { --neon: #39ff14; --bg: rgba(6,10,18,.62); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #050a1f; font-family: "Arial Black", "Helvetica Neue", Roboto, Arial, sans-serif; color: #fff; touch-action: none; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud { position: fixed; pointer-events: none; z-index: 5; display: none; }
+  body.playing .hud { display: block; }
+  .pill { background: var(--bg); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 6px 12px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #tl { top: calc(env(safe-area-inset-top) + 10px); left: calc(env(safe-area-inset-left) + 12px); font-size: 13px; line-height: 1.35; }
+  #tl b { color: var(--neon); }
+  #tr { top: calc(env(safe-area-inset-top) + 10px); right: calc(env(safe-area-inset-right) + 12px); display: none; gap: 6px; pointer-events: auto; }
+  body.playing #tr { display: flex; }
+  #tr button, #tr .score { pointer-events: auto; }
+  .score { text-align: right; font-size: 12px; line-height: 1.3; }
+  .score .big { font-size: 22px; color: var(--neon); text-shadow: 0 0 12px rgba(57,255,20,.6); }
+  .ib { min-width: 44px; height: 40px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: var(--bg); color: #fff; font: inherit; font-size: 12px; padding: 0 10px; }
+  .ib:active { background: rgba(57,255,20,.3); }
+  #drift { top: calc(env(safe-area-inset-top) + 8px); left: 50%; transform: translateX(-50%) scale(.85); text-align: center; opacity: 0; transition: opacity .2s, transform .2s; }
+  #drift.on { opacity: 1; transform: translateX(-50%) scale(1); }
+  #drift .lbl { font-size: 13px; letter-spacing: 4px; color: #d7ffd0; font-style: italic; }
+  #driftPts { font-size: 40px; font-style: italic; color: #fff; text-shadow: 0 0 14px var(--neon), 0 0 3px #000; }
+  #combo { display: inline-block; margin-left: 8px; font-size: 20px; color: #050505; background: var(--neon); padding: 1px 8px; border-radius: 8px; vertical-align: middle; }
+  #angle { font-size: 13px; color: #d7ffd0; }
+  #msg { top: 34%; left: 50%; transform: translate(-50%, -50%); font-size: 26px; font-style: italic; opacity: 0; transition: opacity .25s; text-align: center; text-shadow: 0 0 10px #000, 0 0 18px rgba(57,255,20,.5); white-space: nowrap; }
+  #msg.show { opacity: 1; } #msg.good { color: var(--neon); } #msg.bad { color: #ff5050; }
+  #speedo { bottom: calc(env(safe-area-inset-bottom) + 12px); left: 50%; transform: translateX(-50%); text-align: center; min-width: 150px; }
+  #speed { font-size: 38px; font-style: italic; line-height: 1; }
+  #speedo small { font-size: 11px; color: #aab; } #gear { color: var(--neon); font-size: 18px; margin-left: 6px; }
+  #wheelWrap { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; color: #aab; margin-top: 2px; }
+  #wheelIcon { width: 40px; height: 40px; display: inline-block; }
+  /* controls */
+  .ctl { position: fixed; z-index: 6; display: none; border-radius: 50%; border: 2px solid rgba(255,255,255,.28); background: rgba(10,14,24,.45); color: #fff; font: inherit; align-items: center; justify-content: center; text-align: center; touch-action: none; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+  body.playing .ctl { display: flex; }
+  .ctl.down { background: rgba(57,255,20,.38); border-color: var(--neon); box-shadow: 0 0 22px rgba(57,255,20,.6); }
+  #btnGas { right: calc(env(safe-area-inset-right) + 22px); bottom: calc(env(safe-area-inset-bottom) + 22px); width: 120px; height: 120px; font-size: 18px; border-color: rgba(57,255,20,.7); }
+  #btnDrift { right: calc(env(safe-area-inset-right) + 156px); bottom: calc(env(safe-area-inset-bottom) + 40px); width: 92px; height: 92px; font-size: 13px; border-color: #ffb020; }
+  #btnBrake { left: calc(env(safe-area-inset-left) + 22px); bottom: calc(env(safe-area-inset-bottom) + 22px); width: 96px; height: 96px; font-size: 14px; border-color: #ff5050; }
+  #btnLeft, #btnRight { width: 84px; height: 84px; font-size: 30px; bottom: calc(env(safe-area-inset-bottom) + 130px); }
+  #btnLeft { left: calc(env(safe-area-inset-left) + 16px); } #btnRight { left: calc(env(safe-area-inset-left) + 112px); }
+  body.tilt #btnLeft, body.tilt #btnRight { display: none; }
+  body.touch #btnBrake { left: auto; right: calc(env(safe-area-inset-right) + 168px); bottom: calc(env(safe-area-inset-bottom) + 142px); width: 72px; height: 72px; font-size: 12px; }
+  body.touch #btnLeft, body.touch #btnRight { bottom: calc(env(safe-area-inset-bottom) + 26px); width: 96px; height: 96px; }
+  body.touch #btnRight { left: calc(env(safe-area-inset-left) + 128px); }
+  /* menu */
+  #menu { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: flex-start; padding: 0 0 0 calc(env(safe-area-inset-left) + 4vw); background: linear-gradient(90deg, rgba(3,6,14,.88) 0%, rgba(3,6,14,.55) 42%, rgba(3,6,14,0) 70%); transition: opacity .4s; }
+  #menu.hidden { opacity: 0; pointer-events: none; }
+  .panel { max-width: 440px; }
+  .logo { font-size: 46px; line-height: .95; font-style: italic; letter-spacing: -1px; text-shadow: 0 0 22px rgba(57,255,20,.55); }
+  .logo span { color: var(--neon); display: block; font-size: 22px; letter-spacing: 6px; }
+  .sub { font-family: Arial, sans-serif; font-weight: 700; font-size: 13px; color: #c9d1e0; margin: 8px 0 14px; }
+  .row { display: flex; gap: 10px; align-items: center; margin: 10px 0; font-size: 12px; }
+  .credits { margin-top: 8px; font-size: 10px; opacity: .45; max-width: 560px; text-align: center; }
+  .swatch { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255,255,255,.25); cursor: pointer; }
+  .swatch.sel { border-color: var(--neon); box-shadow: 0 0 12px var(--neon); }
+  .opt { padding: 9px 14px; border-radius: 12px; border: 2px solid rgba(255,255,255,.25); background: rgba(0,0,0,.4); color: #fff; font: inherit; font-size: 12px; }
+  .opt.sel { border-color: var(--neon); color: var(--neon); }
+  #startBtn { margin-top: 14px; padding: 16px 34px; font: inherit; font-size: 22px; font-style: italic; color: #050505; background: var(--neon); border: 0; border-radius: 16px; box-shadow: 0 0 28px rgba(57,255,20,.6); }
+  .help { font-family: Arial, sans-serif; font-size: 12px; color: #b9c2d3; margin-top: 12px; line-height: 1.45; }
+  #rotate { position: fixed; inset: 0; z-index: 20; display: none; background: #050a1f; align-items: center; justify-content: center; text-align: center; padding: 30px; font-size: 18px; }
+  @media (orientation: portrait) and (max-width: 900px) { #rotate { display: flex; } }
+  @media (max-height: 500px) {
+    #speedo { min-width: 112px; padding: 4px 10px; } #speed { font-size: 28px; } #wheelWrap { display: none; }
+    #btnGas { width: 104px; height: 104px; } #btnDrift { right: calc(env(safe-area-inset-right) + 136px); width: 80px; height: 80px; bottom: calc(env(safe-area-inset-bottom) + 30px); }
+    body.touch #btnBrake { right: calc(env(safe-area-inset-right) + 150px); bottom: calc(env(safe-area-inset-bottom) + 122px); width: 64px; height: 64px; }
+    #btnBrake { width: 84px; height: 84px; }
+    body.touch #btnLeft, body.touch #btnRight { width: 86px; height: 86px; } body.touch #btnRight { left: calc(env(safe-area-inset-left) + 114px); }
+    .logo { font-size: 36px; } .help { display: none; } .sub { margin: 4px 0 6px; } #startBtn { margin-top: 6px; padding: 12px 28px; }
+  }
+</style>
+  <script type="module" crossorigin src="./assets/index-BQCIVuTd.js"></script>
+</head>
+<body class="touch">
+<canvas id="game"></canvas>
+
+<div id="tl" class="hud pill">LAP <b id="lap">1</b> &nbsp; <span id="time">0:00.00</span><br><small>BEST LAP <span id="bestlap">--:--</span></small></div>
+<div id="tr" class="hud">
+  <div class="pill score">SCORE<br><span class="big" id="total">0</span><br><small>BEST <span id="best">0</span></small></div>
+  <button class="ib" id="modeBtn" title="Switch tilt / touch steering">TILT</button>
+  <button class="ib" id="calBtn" title="Centre tilt">CENTRE</button>
+  <button class="ib" id="camBtn" title="Camera">CAM</button>
+  <button class="ib" id="resetBtn" title="Reset car">↺</button>
+  <button class="ib" id="pauseBtn">II</button>
+  <button class="ib" id="menuBtn">≡</button>
+</div>
+<div id="drift" class="hud"><div class="lbl">DRIFT</div><div><span id="driftPts">0</span><span id="combo">x1</span></div><div id="angle">0°</div></div>
+<div id="msg" class="hud"></div>
+<div id="speedo" class="hud pill"><span id="speed">0</span><span id="gear">1</span><br><small>KM/H</small>
+  <div id="wheelWrap"><svg id="wheelIcon" viewBox="0 0 100 100"><defs>
+<radialGradient id="wRim" cx="50%" cy="38%" r="60%"><stop offset="0" stop-color="#4a4a4e"/><stop offset="0.7" stop-color="#18181a"/><stop offset="1" stop-color="#050505"/></radialGradient>
+<linearGradient id="wAlu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4e6ea"/><stop offset="0.5" stop-color="#8d9096"/><stop offset="1" stop-color="#55585e"/></linearGradient>
+<radialGradient id="wPad" cx="45%" cy="35%" r="70%"><stop offset="0" stop-color="#3a3a3e"/><stop offset="1" stop-color="#0c0c0d"/></radialGradient></defs>
+<circle cx="50" cy="50" r="42" fill="none" stroke="url(#wRim)" stroke-width="10"/>
+<circle cx="50" cy="50" r="38.2" fill="none" stroke="#39ff14" stroke-width="0.9" stroke-dasharray="1.6 1.6" opacity="0.85"/>
+<path d="M46.5 3.6h7v10h-7z" fill="#2fc81a"/>
+<path d="M8 47 C20 44 30 44 38 46 L38 55 C30 57 20 56 8 53 Z" fill="url(#wAlu)" stroke="#2a2b2e" stroke-width="0.8"/>
+<path d="M92 47 C80 44 70 44 62 46 L62 55 C70 57 80 56 92 53 Z" fill="url(#wAlu)" stroke="#2a2b2e" stroke-width="0.8"/>
+<path d="M44 60 C44 72 42 82 40 92 L60 92 C58 82 56 72 56 60 Z" fill="url(#wAlu)" stroke="#2a2b2e" stroke-width="0.8"/>
+<ellipse cx="50" cy="78" rx="3.2" ry="6" fill="#1a1b1d"/>
+<circle cx="50" cy="51" r="15" fill="url(#wPad)" stroke="#2a2b2e" stroke-width="1"/>
+<circle cx="50" cy="51" r="6.5" fill="#0c0c0d" stroke="#b8bcc2" stroke-width="1.2"/>
+<text x="50" y="53.4" font-size="6" font-weight="bold" font-style="italic" fill="#39ff14" text-anchor="middle" font-family="Arial">PMS</text></svg><span id="steerLbl">STEER</span></div>
+</div>
+
+<button class="ctl" id="btnLeft">◀</button>
+<button class="ctl" id="btnRight">▶</button>
+<button class="ctl" id="btnBrake">BRAKE</button>
+<button class="ctl" id="btnDrift">DRIFT<br>E-BRAKE</button>
+<button class="ctl" id="btnGas">GAS</button>
+
+<div id="menu">
+  <div class="panel">
+    <div class="logo">PIGGINIT<br>DRIFT<span>MOTOR SPORT</span></div>
+    <div class="sub">4-door Skyline R34-style drift sedan · green neon underglow · city night circuit</div>
+    <div class="row">PAINT
+      <div class="swatch sel" data-c="#1438a8" style="background:#1438a8"></div>
+      <div class="swatch" data-c="#4a5132" style="background:#4a5132" title="Olive"></div>
+      <div class="swatch" data-c="#0d0d10" style="background:#0d0d10"></div>
+      <div class="swatch" data-c="#e9ecef" style="background:#e9ecef"></div>
+      <div class="swatch" data-c="#3b1d5e" style="background:#3b1d5e"></div>
+      <div class="swatch" data-c="#b5121b" style="background:#b5121b"></div>
+    </div>
+    <div class="row">STEERING
+      <button class="opt sel" id="optTilt">📱 TILT PHONE</button>
+      <button class="opt" id="optTouch">◀ ▶ TOUCH</button>
+      <button class="opt" id="optGfx" title="Graphics quality (reloads)">GFX: HIGH</button>
+    </div>
+    <button id="startBtn">TAP TO DRIVE</button>
+    <div class="help">Hold the phone sideways like a steering wheel and tilt left/right to steer. Hold <b>GAS</b>, tap <b>DRIFT</b> (e-brake) going into a corner to kick the back out, then balance it with tilt and throttle. Longer, wider drifts build the combo. Hitting a wall loses it. Keyboard: arrows/WASD, Space = e-brake, C = camera.</div>
+    <div class="credits">Car model: "Nissan GTR R34" by Seatla Morake (BlenderKit, royalty-free), modified. Environments: Poly Haven (CC0). Not affiliated with Nissan.</div>
+  </div>
+</div>
+<div id="rotate">Turn your phone sideways to drive 📱↻</div>
+</body>
+</html>
