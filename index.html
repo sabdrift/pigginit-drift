@@ -86,8 +86,40 @@
     body.touch #btnLeft, body.touch #btnRight { width: 86px; height: 86px; } body.touch #btnRight { left: calc(env(safe-area-inset-left) + 114px); }
     .logo { font-size: 36px; } .help { display: none; } .sub { margin: 4px 0 6px; } #startBtn { margin-top: 6px; padding: 12px 28px; }
   }
+  /* v2.1 race HUD */
+  #pos { top: calc(env(safe-area-inset-top) + 60px); right: calc(env(safe-area-inset-right) + 12px); text-align: center; min-width: 96px; display: none; }
+  body.playing.race #pos { display: block; }
+  #posBig { display: block; font-size: 34px; font-style: italic; line-height: 1; color: var(--neon); text-shadow: 0 0 14px rgba(57,255,20,.6); }
+  #posBig.p2 { color: #ffd84a; text-shadow: 0 0 14px rgba(255,216,74,.5); } #posBig.last { color: #ff5a4a; text-shadow: 0 0 14px rgba(255,90,74,.5); }
+  #posLap { font-size: 11px; color: #c9d1e0; }
+  #count { top: 40%; left: 50%; transform: translate(-50%, -50%) scale(1); font-size: 120px; font-style: italic; opacity: 0; text-shadow: 0 0 30px #000, 0 0 40px rgba(255,60,40,.7); color: #ff3b30; transition: opacity .3s, transform .5s; white-space: nowrap; }
+  #count.show { opacity: 1; } #count.pop { transform: translate(-50%, -50%) scale(1.15); } #count.go { color: var(--neon); text-shadow: 0 0 30px #000, 0 0 50px rgba(57,255,20,.8); }
+  #rpmBar { width: 100%; height: 5px; border-radius: 3px; background: rgba(255,255,255,.12); margin: 3px 0 2px; overflow: hidden; }
+  #rpmFill { display: block; height: 100%; width: 10%; background: linear-gradient(90deg, #39ff14, #ffe14a 75%, #ff3b30); }
+  #rpmFill.red { box-shadow: 0 0 10px #ff3b30; }
+  #results { position: fixed; inset: 0; z-index: 12; display: none; align-items: center; justify-content: center; background: rgba(3,6,14,.55); }
+  #results.show { display: flex; }
+  #results .card { background: rgba(6,10,18,.9); border: 1px solid rgba(255,255,255,.15); border-radius: 18px; padding: 16px 22px; min-width: 320px; text-align: center; }
+  #resTitle { font-size: 30px; font-style: italic; color: var(--neon); text-shadow: 0 0 16px rgba(57,255,20,.5); }
+  #results table { width: 100%; margin: 10px 0; border-collapse: collapse; font-size: 14px; } #results td { padding: 4px 8px; text-align: left; } #results td:last-child { text-align: right; font-family: Arial, sans-serif; font-weight: 700; }
+  #results tr.me td { color: var(--neon); } #resNote { font-family: Arial, sans-serif; font-size: 11px; color: #aab; }
+  #results button { margin: 10px 6px 0; }
+  /* v2.1 garage */
+  #mainPanel.hide { display: none; }
+  #garage { display: none; max-width: 470px; max-height: 96vh; overflow-y: auto; }
+  #garage.show { display: block; }
+  #gHead { display: flex; align-items: center; gap: 10px; } #gHead b { font-size: 26px; font-style: italic; text-shadow: 0 0 16px rgba(57,255,20,.5); } #gCar { font-size: 12px; color: var(--neon); }
+  #gTabs { display: flex; gap: 6px; margin: 8px 0; flex-wrap: wrap; } #gTabs button { padding: 7px 10px; }
+  .grow { margin: 7px 0; font-size: 11px; } .grow > span { display: block; color: #aeb8c9; margin-bottom: 4px; letter-spacing: 1px; } .grow > div { display: flex; flex-wrap: wrap; gap: 6px; } .grow .opt { padding: 7px 10px; font-size: 11px; }
+  .sw { display: flex; flex-wrap: wrap; gap: 8px; max-width: 440px; } .gnote { font-family: Arial, sans-serif; font-size: 11px; color: #b9c2d3; margin-top: 6px; }
+  .tcard { border: 2px solid rgba(255,255,255,.2); border-radius: 14px; padding: 10px 12px; background: rgba(0,0,0,.35); margin-bottom: 8px; } .tcard.on { border-color: var(--neon); box-shadow: 0 0 14px rgba(57,255,20,.35); }
+  .tcard b { font-size: 16px; } .tcard small { display: block; white-space: normal; font-family: Arial, sans-serif; font-size: 11px; color: #c9d1e0; margin: 4px 0 8px; }
+  .stat { display: flex; align-items: center; gap: 8px; font-size: 10px; margin: 4px 0; } .stat span { width: 50px; color: #aeb8c9; } .stat i { display: block; height: 7px; border-radius: 4px; background: linear-gradient(90deg, #1f8f0e, #39ff14); max-width: 260px; flex: 0 0 auto; }
+  #carName { font-size: 14px; min-width: 150px; text-align: center; } #carInfo { display: block; font-family: Arial, sans-serif; font-size: 10px; color: #aeb8c9; }
+  .carbox { text-align: center; }
+  @media (max-height: 500px) { #garage { max-height: 98vh; } #gTabs { margin: 4px 0; } .grow { margin: 4px 0; } .swatch { width: 28px; height: 28px; } #count { font-size: 84px; } #posBig { font-size: 26px; } #pos { top: calc(env(safe-area-inset-top) + 56px); } }
 </style>
-  <script type="module" crossorigin src="./assets/index-DyhwK0O6.js"></script>
+  <script type="module" crossorigin src="./assets/index-DvsdE63V.js"></script>
 </head>
 <body class="touch">
 <canvas id="game"></canvas>
@@ -105,7 +137,10 @@
 <div id="drift" class="hud"><div class="lbl">DRIFT</div><div><span id="driftPts">0</span><span id="combo">x1</span></div><div id="angle">0°</div></div>
 <div id="msg" class="hud"></div>
 <canvas id="minimap" width="240" height="240"></canvas>
-<div id="speedo" class="hud pill"><span id="speed">0</span><span id="gear">1</span><br><small>KM/H</small>
+<div id="pos" class="hud pill"><span id="posBig">1ST</span><small id="posLap">LAP 1/3</small></div>
+<div id="count" class="hud"></div>
+<div id="results"><div class="card"><div id="resTitle">FINISHED</div><table><tbody id="resRows"></tbody></table><div id="resNote"></div><button class="opt sel" id="resAgain">🏁 RACE AGAIN</button><button class="opt" id="resMenu">≡ MENU / GARAGE</button></div></div>
+<div id="speedo" class="hud pill"><span id="speed">0</span><span id="gear">1</span><div id="rpmBar"><i id="rpmFill"></i></div><small>KM/H</small>
   <div id="wheelWrap"><svg id="wheelIcon" viewBox="0 0 100 100"><defs>
 <radialGradient id="wRim" cx="50%" cy="38%" r="60%"><stop offset="0" stop-color="#4a4a4e"/><stop offset="0.7" stop-color="#18181a"/><stop offset="1" stop-color="#050505"/></radialGradient>
 <linearGradient id="wAlu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4e6ea"/><stop offset="0.5" stop-color="#8d9096"/><stop offset="1" stop-color="#55585e"/></linearGradient>
@@ -129,18 +164,12 @@
 <button class="ctl" id="btnGas">GAS</button>
 
 <div id="menu">
-  <div class="panel">
+  <div class="panel" id="mainPanel">
     <div class="logo">PIGGINIT<br>DRIFT<span>MOTOR SPORT</span></div>
-    <div class="sub">4-door Skyline R34-style drift sedan · green neon underglow · pick your track</div>
+    <div class="sub">4 cars · garage customisation · race 2 rivals or free drift · Tokyo by night</div>
     <div class="row" id="trackRow">TRACK</div>
-    <div class="row">PAINT
-      <div class="swatch sel" data-c="#1438a8" style="background:#1438a8"></div>
-      <div class="swatch" data-c="#4a5132" style="background:#4a5132" title="Olive"></div>
-      <div class="swatch" data-c="#0d0d10" style="background:#0d0d10"></div>
-      <div class="swatch" data-c="#e9ecef" style="background:#e9ecef"></div>
-      <div class="swatch" data-c="#3b1d5e" style="background:#3b1d5e"></div>
-      <div class="swatch" data-c="#b5121b" style="background:#b5121b"></div>
-    </div>
+    <div class="row">CAR <button class="opt" id="carPrev">◀</button><div class="carbox"><div id="carName">Skyline R34-style</div><small id="carInfo">RWD</small></div><button class="opt" id="carNext">▶</button><button class="opt sel" id="garageBtn">🔧 GARAGE</button></div>
+    <div class="row">MODE <button class="opt sel" id="optRace">🏁 RACE · 3 LAPS</button><button class="opt" id="optFree">FREE DRIFT</button></div>
     <div class="row">STEERING
       <button class="opt sel" id="optTilt">📱 TILT PHONE</button>
       <button class="opt" id="optTouch">◀ ▶ TOUCH</button>
@@ -148,7 +177,13 @@
     </div>
     <button id="startBtn">TAP TO DRIVE</button>
     <div class="help">Hold the phone sideways like a steering wheel and tilt left/right to steer. Hold <b>GAS</b>, tap <b>DRIFT</b> (e-brake) going into a corner to kick the back out, then balance it with tilt and throttle. Longer, wider drifts build the combo. Hitting a wall loses it. Keyboard: arrows/WASD, Space = e-brake, C = camera.</div>
-    <div class="credits">Car model: "Nissan GTR R34" by Seatla Morake (BlenderKit, royalty-free), modified. Environments: Poly Haven (CC0). Ground textures: ambientCG (CC0). Circuit layouts: © OpenStreetMap contributors (ODbL). Elevation: SRTM via OpenTopoData. Tracks are fan-made approximations; not affiliated with Nissan, Queensland Raceway or Sydney Motorsport Park.</div>
+    <div class="credits">Car model: "Nissan GTR R34" by Seatla Morake (BlenderKit, royalty-free), modified. Environments: Poly Haven (CC0). Ground textures: ambientCG (CC0). Circuit layouts: © OpenStreetMap contributors (ODbL). Elevation: SRTM via OpenTopoData. Tracks are fan-made approximations; not affiliated with Nissan, Queensland Raceway or Sydney Motorsport Park. More cars (BlenderKit): "Subaru 2005 WRX car" and "Lamborghini Revuelto super car" by AmJViZ (royalty-free), "Ferrari Daytona SP3" by Seatla Morake (CC0) - all badges/logos removed, generic names; not affiliated with Subaru, Lamborghini or Ferrari. Tokyo signs use made-up names. Night HDRI: Poly Haven (CC0).</div>
+  </div>
+  <div class="panel" id="garage">
+    <div id="gHead"><b>GARAGE</b><span id="gCar"></span></div>
+    <div id="gTabs"><button class="opt sel" data-tab="paint">PAINT</button><button class="opt" data-tab="glow">UNDERGLOW</button><button class="opt" data-tab="body">BODY KIT</button><button class="opt" data-tab="decals">DECALS</button><button class="opt" data-tab="turbo">UPGRADES</button></div>
+    <div id="gBody"></div>
+    <button class="opt sel" id="gDone" style="margin-top:10px">✓ DONE</button>
   </div>
 </div>
 <div id="rotate">Turn your phone sideways to drive 📱↻</div>
